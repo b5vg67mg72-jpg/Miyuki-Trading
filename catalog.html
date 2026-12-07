@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="catalog.css?v=20261207-import" />
+    <link rel="stylesheet" href="catalog.css?v=20261207-orders" />
   </head>
   <body>
     <header class="site-header catalog-header">
@@ -53,8 +53,9 @@
           <h2 id="order-title">Your order</h2>
           <div class="order-items" id="order-items" aria-live="polite"></div>
 
-          <button class="order-button" id="order-button" type="button" disabled>Prepare order email</button>
-          <p class="order-note">Request a quotation for your selected products. Availability and shipping are confirmed by email.</p>
+          <a class="order-button" id="order-button" aria-disabled="true" tabindex="-1" target="_blank" rel="noopener">Email order to Hikarmory</a>
+          <a class="order-mailto" id="order-mailto" aria-disabled="true" tabindex="-1">Use my email app</a>
+          <p class="order-note">Opens an email draft to Hikarmory with your items and quantities. Add your delivery details, then send. Hikarmory will confirm availability, shipping and the final total.</p>
         </aside>
       </div>
     </main>
@@ -68,6 +69,6 @@
       </article>
     </template>
     <script src="script.js"></script>
-    <script src="catalog.js?v=20261207-images"></script>
+    <script src="catalog.js?v=20261207-orders2"></script>
   </body>
 </html>

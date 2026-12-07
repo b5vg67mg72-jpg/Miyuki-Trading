@@ -1,4 +1,5 @@
 const catalogEmail = 'yoichi.maegawa@gmail.com';
+const catalogEmailCopy = 'maegawajehian@gmail.com';
 const categories = ['hobby', 'matcha', 'japanese-knives', 'lamb'];
 const categoryNames = { hobby: 'Hobby Products', matcha: 'Matcha', 'japanese-knives': 'Japanese Knives', lamb: 'Lamb' };
 const cart = new Map();
@@ -85,26 +86,63 @@ const renderCart = () => {
   container.replaceChildren();
   if (!items.length) {
     const empty = document.createElement('p'); empty.className = 'order-empty';
-    empty.textContent = 'Add products to request a quotation from Miyuki Trading.';
+    empty.textContent = 'Add products, then choose your quantities and email your order to Hikarmory.';
     container.append(empty);
   }
   items.forEach(({ product, quantity }) => {
     const line = document.createElement('div'); line.className = 'order-line';
-    const text = document.createElement('span'); text.textContent = `${product.name} × ${quantity}`;
+    const text = document.createElement('strong'); text.textContent = product.name;
+    const code = document.createElement('span'); code.className = 'order-code'; code.textContent = product.code;
+    const controls = document.createElement('div'); controls.className = 'quantity-controls';
+    const decrease = document.createElement('button'); decrease.type = 'button'; decrease.textContent = '−';
+    decrease.setAttribute('aria-label', `Decrease quantity for ${product.name}`); decrease.disabled = quantity <= 1;
+    const label = document.createElement('label'); label.textContent = 'Qty';
+    const input = document.createElement('input'); input.type = 'number'; input.min = '1'; input.step = '1'; input.value = quantity;
+    input.setAttribute('aria-label', `Quantity for ${product.name}`);
+    const updateQuantity = value => {
+      if (!Number.isSafeInteger(value) || value < 1) { input.value = cart.get(product.id).quantity; return; }
+      cart.set(product.id, { product, quantity: value }); renderCart();
+    };
+    input.addEventListener('input', () => {
+      const value = Number(input.value);
+      if (Number.isSafeInteger(value) && value >= 1) {
+        cart.set(product.id, { product, quantity: value });
+        decrease.disabled = value <= 1;
+        updateOrderLinks();
+      }
+    });
+    input.addEventListener('change', () => updateQuantity(Number(input.value)));
+    input.addEventListener('blur', () => { input.value = cart.get(product.id)?.quantity || 1; });
+    decrease.addEventListener('click', () => updateQuantity(cart.get(product.id).quantity - 1));
+    const increase = document.createElement('button'); increase.type = 'button'; increase.textContent = '+';
+    increase.setAttribute('aria-label', `Increase quantity for ${product.name}`);
+    increase.addEventListener('click', () => updateQuantity(cart.get(product.id).quantity + 1));
+    label.append(input); controls.append(decrease, label, increase);
     const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
     remove.setAttribute('aria-label', `Remove ${product.name}`);
     remove.addEventListener('click', () => { cart.delete(product.id); renderCart(); });
-    line.append(text, remove); container.append(line);
+    line.append(text, code, controls, remove); container.append(line);
   });
-  document.querySelector('#order-button').disabled = !items.length;
+  updateOrderLinks();
 };
 
-document.querySelector('#order-button').addEventListener('click', () => {
-  const lines = [...cart.values()].map(({ product, quantity }) => `- ${product.name} (${product.code}) × ${quantity}`);
-  const subject = encodeURIComponent('Miyuki Trading quotation request');
-  const body = encodeURIComponent(`Hello Miyuki Trading,\n\nPlease provide a quotation for the following products:\n${lines.join('\n')}\n\nPlease confirm availability and shipping.\n`);
-  location.href = `mailto:${catalogEmail}?subject=${subject}&body=${body}`;
-});
+const updateOrderLinks = () => {
+  const items = [...cart.values()];
+  document.querySelector('#header-cart-count').textContent = items.reduce((sum, item) => sum + item.quantity, 0);
+  const lines = items.map(({ product, quantity }) => `- ${product.name} (${product.code}) — Quantity: ${quantity}`);
+  const subject = 'Hikarmory retail order request via Miyuki Trading';
+  const body = `Hello Hikarmory,\n\nI would like to order the following products from the Miyuki Trading catalog:\n\n${lines.join('\n')}\n\nPlease confirm availability, delivery costs and the final total.\n\nCustomer name: \nDelivery address: \nPhone (optional): \nNotes: \n\nThank you.`;
+  const gmail = new URL('https://mail.google.com/mail/');
+  gmail.search = new URLSearchParams({ view: 'cm', fs: '1', to: catalogEmail, cc: catalogEmailCopy, su: subject, body });
+  const mailto = `mailto:${catalogEmail}?${new URLSearchParams({ cc: catalogEmailCopy, subject, body }).toString().replace(/\+/g, '%20')}`;
+  [['#order-button', gmail.href], ['#order-mailto', mailto]].forEach(([selector, href]) => {
+    const link = document.querySelector(selector);
+    link.setAttribute('aria-disabled', String(!items.length));
+    if (items.length) { link.href = href; link.removeAttribute('tabindex'); }
+    else { link.removeAttribute('href'); link.setAttribute('tabindex', '-1'); }
+  });
+};
+
 ['#product-search', '#collection-filter'].forEach(selector => {
   document.querySelector(selector).addEventListener(selector === '#product-search' ? 'input' : 'change', () => { page = 1; renderProducts(); });
 });
