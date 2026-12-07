@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="catalog.css" />
+    <link rel="stylesheet" href="catalog.css?v=20261207-import" />
   </head>
   <body>
     <header class="site-header catalog-header">
@@ -26,7 +26,13 @@
         <div class="catalog-sections">
           <section class="catalog-category" id="hobby" data-category="hobby">
             <header><div><span>Collection 01</span><h2>Hobby Products</h2></div><img src="assets/hobby-card.png" alt="" /></header>
+            <div class="catalog-controls">
+              <label for="product-search">Search products<input id="product-search" type="search" placeholder="Name, series or product code" /></label>
+              <label for="collection-filter">Collection<select id="collection-filter"><option value="all">All collections</option><option value="gunpla">Gunpla Kits</option><option value="figure">Figures</option><option value="tamiya">Tamiya</option><option value="beyblade">Beyblade</option><option value="others">Others</option></select></label>
+            </div>
+            <p id="product-count" class="product-count" aria-live="polite"></p>
             <div class="product-grid" data-product-grid="hobby"></div>
+            <nav id="product-pagination" class="product-pagination" aria-label="Product pages"></nav>
           </section>
           <section class="catalog-category" id="matcha" data-category="matcha">
             <header><div><span>Collection 02</span><h2>Matcha</h2></div><img src="assets/matcha-card.png" alt="" /></header>
@@ -46,9 +52,9 @@
           <p class="order-kicker">Order request</p>
           <h2 id="order-title">Your order</h2>
           <div class="order-items" id="order-items" aria-live="polite"></div>
-          <div class="order-total"><span>Estimated total</span><strong id="order-total">—</strong></div>
+          
           <button class="order-button" id="order-button" type="button" disabled>Prepare order email</button>
-          <p class="order-note">Availability, shipping, and the final total are confirmed before purchase.</p>
+          <p class="order-note">Request a quotation for your selected products. Availability and shipping are confirmed by email.</p>
         </aside>
       </div>
     </main>
@@ -58,10 +64,10 @@
     <template id="product-card-template">
       <article class="product-card">
         <div class="product-image"><img alt="" /></div>
-        <div class="product-details"><p class="product-code"></p><h3></h3><p class="product-description"></p><div class="product-buy"><strong class="product-price"></strong><button type="button">Add to order</button></div></div>
+        <div class="product-details"><p class="product-code"></p><h3></h3><p class="product-description"></p><div class="product-buy"><button type="button">Add to order</button></div></div>
       </article>
     </template>
     <script src="script.js"></script>
-    <script src="catalog.js"></script>
+    <script src="catalog.js?v=20261207-import"></script>
   </body>
 </html>

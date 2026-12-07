@@ -1,125 +1,124 @@
 const catalogEmail = 'yoichi.maegawa@gmail.com';
 const categories = ['hobby', 'matcha', 'japanese-knives', 'lamb'];
-const categoryNames = {
-  hobby: 'Hobby Products',
-  matcha: 'Matcha',
-  'japanese-knives': 'Japanese Knives',
-  lamb: 'Lamb'
-};
+const categoryNames = { hobby: 'Hobby Products', matcha: 'Matcha', 'japanese-knives': 'Japanese Knives', lamb: 'Lamb' };
 const cart = new Map();
+let catalogProducts = [];
+let page = 1;
+const pageSize = 18;
+const normalize = value => String(value || '').normalize('NFKC').toLowerCase();
 
 const showSelectedCategory = () => {
-  const requestedCategory = window.location.hash.slice(1);
-  const activeCategory = categories.includes(requestedCategory) ? requestedCategory : 'hobby';
-
-  document.querySelectorAll('.catalog-category').forEach((section) => {
-    const isActive = section.dataset.category === activeCategory;
-    section.hidden = !isActive;
-    section.classList.toggle('is-active', isActive);
+  const requested = location.hash.slice(1);
+  if (requested === 'order-summary') return;
+  const active = categories.includes(requested) ? requested : 'hobby';
+  document.querySelectorAll('.catalog-category').forEach(section => {
+    section.hidden = section.dataset.category !== active;
+    section.classList.toggle('is-active', !section.hidden);
   });
-
-  document.querySelectorAll('.catalog-header nav a').forEach((link) => {
-    const isCurrent = link.getAttribute('href') === `#${activeCategory}`;
-    link.setAttribute('aria-current', isCurrent ? 'page' : 'false');
+  document.querySelectorAll('.catalog-header nav a').forEach(link => {
+    link.setAttribute('aria-current', link.getAttribute('href') === `#${active}` ? 'page' : 'false');
   });
-
-  document.title = `${categoryNames[activeCategory]} Catalog | Miyuki Trading`;
+  document.title = `${categoryNames[active]} Catalog | Miyuki Trading`;
 };
 
-const formatPrice = (product) => {
-  if (typeof product.price !== 'number') return 'Price on request';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: product.currency || 'JPY' }).format(product.price);
+const renderEmpty = grid => {
+  grid.replaceChildren();
+  const message = document.createElement('p');
+  message.className = 'catalog-empty';
+  message.textContent = 'New products coming soon. Contact us for enquiries.';
+  grid.append(message);
 };
 
-const renderEmptySlots = (grid) => {
-  grid.innerHTML = Array.from({ length: 3 }, (_, index) => `
-    <div class="product-slot" aria-label="Reserved product space ${index + 1}">
-      <span>Product space ${String(index + 1).padStart(2, '0')}</span>
-      <p>Ready for your product</p>
-    </div>
-  `).join('');
-};
-
-const addToCart = (product) => {
+const addToCart = product => {
   const current = cart.get(product.id);
   cart.set(product.id, { product, quantity: current ? current.quantity + 1 : 1 });
   renderCart();
 };
 
-const renderProducts = (products) => {
-  categories.forEach((category) => {
-    const grid = document.querySelector(`[data-product-grid="${category}"]`);
-    const categoryProducts = products.filter((product) => product.category === category);
-    if (!categoryProducts.length) {
-      renderEmptySlots(grid);
-      return;
-    }
-
-    grid.innerHTML = '';
-    categoryProducts.forEach((product) => {
-      const card = document.querySelector('#product-card-template').content.firstElementChild.cloneNode(true);
-      const image = card.querySelector('img');
-      image.src = product.image;
-      image.alt = product.imageAlt || product.name;
-      card.querySelector('.product-code').textContent = product.code || categoryNames[category];
-      card.querySelector('h3').textContent = product.name;
-      card.querySelector('.product-description').textContent = product.description || '';
-      card.querySelector('.product-price').textContent = formatPrice(product);
-      card.querySelector('button').addEventListener('click', () => addToCart(product));
-      grid.append(card);
-    });
+const renderProducts = () => {
+  const words = normalize(document.querySelector('#product-search').value).trim().split(/\s+/).filter(Boolean);
+  const collection = document.querySelector('#collection-filter').value;
+  const found = catalogProducts.filter(product =>
+    (collection === 'all' || product.collection === collection) &&
+    words.every(word => normalize([product.name, product.code, product.series, product.collectionName, product.searchName].join(' ')).includes(word))
+  );
+  const pages = Math.max(1, Math.ceil(found.length / pageSize));
+  page = Math.min(page, pages);
+  const start = (page - 1) * pageSize;
+  document.querySelector('#product-count').textContent = found.length
+    ? `${start + 1}–${Math.min(start + pageSize, found.length)} of ${found.length} products`
+    : 'No matching products. Try another name or product code.';
+  const grid = document.querySelector('[data-product-grid="hobby"]');
+  grid.replaceChildren();
+  found.slice(start, start + pageSize).forEach(product => {
+    const card = document.querySelector('#product-card-template').content.firstElementChild.cloneNode(true);
+    const image = card.querySelector('img');
+    image.src = product.image;
+    image.alt = product.imageAlt || product.name;
+    image.loading = 'lazy';
+    card.querySelector('.product-code').textContent = `${product.collectionName} · ${product.code}`;
+    card.querySelector('h3').textContent = product.name;
+    card.querySelector('.product-description').textContent = product.description || '';
+    card.querySelector('button').addEventListener('click', () => addToCart(product));
+    grid.append(card);
   });
+  const nav = document.querySelector('#product-pagination');
+  nav.replaceChildren();
+  nav.hidden = pages <= 1;
+  const addPageButton = (label, target, disabled = false) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = label; button.disabled = disabled;
+    if (label === String(page)) button.setAttribute('aria-current', 'page');
+    button.setAttribute('aria-label', /^\d+$/.test(label) ? `Page ${label}` : `${label} page`);
+    button.addEventListener('click', () => { page = target; renderProducts(); document.querySelector('.catalog-controls').scrollIntoView({block: 'start'}); });
+    nav.append(button);
+  };
+  addPageButton('Previous', page - 1, page === 1);
+  for (let number = 1; number <= pages; number++) addPageButton(String(number), number);
+  addPageButton('Next', page + 1, page === pages);
 };
 
 const renderCart = () => {
   const items = [...cart.values()];
-  const orderItems = document.querySelector('#order-items');
-  const count = items.reduce((total, item) => total + item.quantity, 0);
-  document.querySelector('#header-cart-count').textContent = count;
-
+  const container = document.querySelector('#order-items');
+  document.querySelector('#header-cart-count').textContent = items.reduce((sum, item) => sum + item.quantity, 0);
+  container.replaceChildren();
   if (!items.length) {
-    orderItems.innerHTML = '<p class="order-empty">Your selected products will appear here. Product spaces are ready for your inventory.</p>';
-    document.querySelector('#order-total').textContent = '—';
-    document.querySelector('#order-button').disabled = true;
-    return;
+    const empty = document.createElement('p'); empty.className = 'order-empty';
+    empty.textContent = 'Add products to request a quotation from Miyuki Trading.';
+    container.append(empty);
   }
-
-  orderItems.innerHTML = '';
   items.forEach(({ product, quantity }) => {
-    const line = document.createElement('div');
-    line.className = 'order-line';
-    line.innerHTML = `<span>${product.name} × ${quantity}</span><strong>${formatPrice(product)}</strong><button type="button">Remove</button>`;
-    line.querySelector('button').addEventListener('click', () => {
-      cart.delete(product.id);
-      renderCart();
-    });
-    orderItems.append(line);
+    const line = document.createElement('div'); line.className = 'order-line';
+    const text = document.createElement('span'); text.textContent = `${product.name} × ${quantity}`;
+    const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove ${product.name}`);
+    remove.addEventListener('click', () => { cart.delete(product.id); renderCart(); });
+    line.append(text, remove); container.append(line);
   });
-
-  const pricedItems = items.filter(({ product }) => typeof product.price === 'number');
-  const currencies = new Set(pricedItems.map(({ product }) => product.currency || 'JPY'));
-  const total = pricedItems.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
-  document.querySelector('#order-total').textContent = pricedItems.length && currencies.size === 1
-    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: [...currencies][0] }).format(total)
-    : 'To be confirmed';
-  document.querySelector('#order-button').disabled = false;
+  document.querySelector('#order-button').disabled = !items.length;
 };
 
 document.querySelector('#order-button').addEventListener('click', () => {
-  const lines = [...cart.values()].map(({ product, quantity }) => `- ${product.name} × ${quantity}`);
-  const subject = encodeURIComponent('Miyuki Trading order request');
-  const body = encodeURIComponent(`Hello Miyuki Trading,\n\nI would like to request the following products:\n${lines.join('\n')}\n\nPlease confirm availability, shipping, and the final total.\n`);
-  window.location.href = `mailto:${catalogEmail}?subject=${subject}&body=${body}`;
+  const lines = [...cart.values()].map(({ product, quantity }) => `- ${product.name} (${product.code}) × ${quantity}`);
+  const subject = encodeURIComponent('Miyuki Trading quotation request');
+  const body = encodeURIComponent(`Hello Miyuki Trading,\n\nPlease provide a quotation for the following products:\n${lines.join('\n')}\n\nPlease confirm availability and shipping.\n`);
+  location.href = `mailto:${catalogEmail}?subject=${subject}&body=${body}`;
 });
-
-fetch('products.json', { cache: 'no-store' })
-  .then((response) => {
-    if (!response.ok) throw new Error('Unable to load catalog products.');
-    return response.json();
-  })
-  .then((products) => renderProducts(Array.isArray(products) ? products : []))
-  .catch(() => categories.forEach((category) => renderEmptySlots(document.querySelector(`[data-product-grid="${category}"]`))));
-
+['#product-search', '#collection-filter'].forEach(selector => {
+  document.querySelector(selector).addEventListener(selector === '#product-search' ? 'input' : 'change', () => { page = 1; renderProducts(); });
+});
+fetch('products.json', { cache: 'no-store' }).then(response => {
+  if (!response.ok) throw new Error('Unable to load catalog.');
+  return response.json();
+}).then(products => {
+  if (!Array.isArray(products)) throw new Error('Invalid catalog.');
+  catalogProducts = products;
+  renderProducts();
+  categories.filter(category => category !== 'hobby').forEach(category => renderEmpty(document.querySelector(`[data-product-grid="${category}"]`)));
+}).catch(() => {
+  document.querySelector('#product-count').textContent = 'The catalog could not be loaded. Please refresh or contact Miyuki Trading.';
+});
 renderCart();
 showSelectedCategory();
 window.addEventListener('hashchange', showSelectedCategory);

@@ -1,19 +1,11 @@
-# Adding products to the catalog
+# Catalog
 
-Upload each product image into `assets/products/`, then add an item to `products.json` using this structure:
+439 Hikarmory products imported on 7 December 2026, with local product images.
 
-```json
-{
-  "id": "unique-product-id",
-  "category": "hobby",
-  "code": "SKU 001",
-  "name": "Product name",
-  "description": "Short product description.",
-  "image": "assets/products/product-image.jpg",
-  "imageAlt": "Clear description of the product image",
-  "price": 5000,
-  "currency": "JPY"
-}
-```
+- Gunpla Kits: 110
+- Figures: 294
+- Tamiya: 4
+- Beyblade: 26
+- Others: 5
 
-Valid categories are `hobby`, `matcha`, `japanese-knives`, and `lamb`. Products appear automatically in the matching section. If a category has no products, three reserved product spaces are shown. The order basket activates as soon as a product is added.
+Products use the hobby category, with collection, collectionName, code, name, description, series, image and imageAlt fields. IDs are prefixed by collection to remain unique. Public data contains no prices, original prices, conversion rates or stock claims. The catalog and quotation email do not display prices or totals. Add to order collects products and quantities for an email enquiry.
