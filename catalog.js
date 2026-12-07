@@ -108,7 +108,7 @@ document.querySelector('#order-button').addEventListener('click', () => {
 ['#product-search', '#collection-filter'].forEach(selector => {
   document.querySelector(selector).addEventListener(selector === '#product-search' ? 'input' : 'change', () => { page = 1; renderProducts(); });
 });
-fetch('products.json', { cache: 'no-store' }).then(response => {
+fetch('products.json?v=20261207-images', { cache: 'no-store' }).then(response => {
   if (!response.ok) throw new Error('Unable to load catalog.');
   return response.json();
 }).then(products => {
