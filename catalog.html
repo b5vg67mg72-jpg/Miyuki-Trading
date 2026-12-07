@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="catalog.css?v=20261207-orders" />
+    <link rel="stylesheet" href="catalog.css?v=20261207-order-details" />
   </head>
   <body>
     <header class="site-header catalog-header">
@@ -53,9 +53,14 @@
           <h2 id="order-title">Your order</h2>
           <div class="order-items" id="order-items" aria-live="polite"></div>
 
-          <a class="order-button" id="order-button" aria-disabled="true" tabindex="-1" target="_blank" rel="noopener">Email order to Hikarmory</a>
-          <a class="order-mailto" id="order-mailto" aria-disabled="true" tabindex="-1">Use my email app</a>
-          <p class="order-note">Opens an email draft to Hikarmory with your items and quantities. Add your delivery details, then send. Hikarmory will confirm availability, shipping and the final total.</p>
+          <form id="order-form" class="order-form">
+            <label>Order date<input id="order-date" name="date" type="date" required /></label>
+            <label>Your name<input id="sender-name" name="name" autocomplete="name" required maxlength="120" /></label>
+            <label>Your email address<input id="sender-email" name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+            <button class="order-button" id="order-button" type="submit" disabled>Email order to Miyuki Trading</button>
+            <button class="order-mailto" id="order-mailto" type="submit" value="mailto" disabled>Use my email app</button>
+          </form>
+          <p class="order-note">Opens an email draft to Miyuki Trading with your order date, name, email, items and quantities. Review the draft and send. Miyuki Trading will confirm availability, shipping and the final total.</p>
         </aside>
       </div>
     </main>
@@ -69,6 +74,6 @@
       </article>
     </template>
     <script src="script.js"></script>
-    <script src="catalog.js?v=20261207-orders2"></script>
+    <script src="catalog.js?v=20261207-order-details"></script>
   </body>
 </html>

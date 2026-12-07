@@ -86,7 +86,7 @@ const renderCart = () => {
   container.replaceChildren();
   if (!items.length) {
     const empty = document.createElement('p'); empty.className = 'order-empty';
-    empty.textContent = 'Add products, then choose your quantities and email your order to Hikarmory.';
+    empty.textContent = 'Add products, then choose your quantities and email your order to Miyuki Trading.';
     container.append(empty);
   }
   items.forEach(({ product, quantity }) => {
@@ -129,19 +129,30 @@ const renderCart = () => {
 const updateOrderLinks = () => {
   const items = [...cart.values()];
   document.querySelector('#header-cart-count').textContent = items.reduce((sum, item) => sum + item.quantity, 0);
-  const lines = items.map(({ product, quantity }) => `- ${product.name} (${product.code}) — Quantity: ${quantity}`);
-  const subject = 'Hikarmory retail order request via Miyuki Trading';
-  const body = `Hello Hikarmory,\n\nI would like to order the following products from the Miyuki Trading catalog:\n\n${lines.join('\n')}\n\nPlease confirm availability, delivery costs and the final total.\n\nCustomer name: \nDelivery address: \nPhone (optional): \nNotes: \n\nThank you.`;
-  const gmail = new URL('https://mail.google.com/mail/');
-  gmail.search = new URLSearchParams({ view: 'cm', fs: '1', to: catalogEmail, cc: catalogEmailCopy, su: subject, body });
-  const mailto = `mailto:${catalogEmail}?${new URLSearchParams({ cc: catalogEmailCopy, subject, body }).toString().replace(/\+/g, '%20')}`;
-  [['#order-button', gmail.href], ['#order-mailto', mailto]].forEach(([selector, href]) => {
-    const link = document.querySelector(selector);
-    link.setAttribute('aria-disabled', String(!items.length));
-    if (items.length) { link.href = href; link.removeAttribute('tabindex'); }
-    else { link.removeAttribute('href'); link.setAttribute('tabindex', '-1'); }
-  });
+  document.querySelector('#order-button').disabled = !items.length;
+  document.querySelector('#order-mailto').disabled = !items.length;
 };
+
+const orderDate = new Date();
+document.querySelector('#order-date').value = `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}-${String(orderDate.getDate()).padStart(2, '0')}`;
+document.querySelector('#order-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!event.currentTarget.reportValidity() || !cart.size) return;
+  const senderName = document.querySelector('#sender-name').value.trim();
+  const senderEmail = document.querySelector('#sender-email').value.trim();
+  if (!senderName) { document.querySelector('#sender-name').focus(); return; }
+  const date = document.querySelector('#order-date').value;
+  const lines = [...cart.values()].map(({ product, quantity }) => `- ${product.name} (${product.code}) — Quantity: ${quantity}`);
+  const subject = `Miyuki Trading order request — ${date} — ${senderName}`;
+  const body = `Hello Miyuki Trading,\n\nI would like to place the following order:\n\nOrder date: ${date}\nSender name: ${senderName}\nSender email: ${senderEmail}\n\n${lines.join('\n')}\n\nPlease confirm availability, delivery costs and the final total.\n\nDelivery address: \nPhone (optional): \nNotes: \n\nThank you,\n${senderName}`;
+  if (event.submitter?.value === 'mailto') {
+    location.href = `mailto:${catalogEmail}?${new URLSearchParams({ cc: catalogEmailCopy, subject, body }).toString().replace(/\+/g, '%20')}`;
+  } else {
+    const gmail = new URL('https://mail.google.com/mail/');
+    gmail.search = new URLSearchParams({ view: 'cm', fs: '1', to: catalogEmail, cc: catalogEmailCopy, su: subject, body });
+    window.open(gmail.href, '_blank', 'noopener');
+  }
+});
 
 ['#product-search', '#collection-filter'].forEach(selector => {
   document.querySelector(selector).addEventListener(selector === '#product-search' ? 'input' : 'change', () => { page = 1; renderProducts(); });
