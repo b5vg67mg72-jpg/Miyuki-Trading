@@ -157,12 +157,37 @@ document.querySelector('#order-form').addEventListener('submit', event => {
 ['#product-search', '#collection-filter'].forEach(selector => {
   document.querySelector(selector).addEventListener(selector === '#product-search' ? 'input' : 'change', () => { page = 1; renderProducts(); });
 });
-fetch('products.json?v=20261207-images', { cache: 'no-store' }).then(response => {
-  if (!response.ok) throw new Error('Unable to load catalog.');
-  return response.json();
-}).then(products => {
-  if (!Array.isArray(products)) throw new Error('Invalid catalog.');
-  catalogProducts = products;
+const hikarmoryCatalogBase = 'https://b5vg67mg72-jpg.github.io/HikarmoryToyShop/';
+const sharedCollections = [
+  { file: 'gunpla-products.json', collection: 'gunpla', collectionName: 'Gunpla Kits' },
+  { file: 'figure-products.json', collection: 'figure', collectionName: 'Figures' },
+  { file: 'tamiya-products.json', collection: 'tamiya', collectionName: 'Tamiya' },
+  { file: 'beyblade-products.json', collection: 'beyblade', collectionName: 'Beyblade' },
+  { file: 'others-products.json', collection: 'others', collectionName: 'Others' }
+];
+
+Promise.all(sharedCollections.map(async source => {
+  const url = new URL(source.file, hikarmoryCatalogBase);
+  url.searchParams.set('sync', Date.now().toString());
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Unable to load ${source.file}.`);
+  const products = await response.json();
+  if (!Array.isArray(products)) throw new Error(`Invalid catalog: ${source.file}.`);
+  return products.map(product => ({
+    id: `${source.collection}-${product.id}`,
+    category: 'hobby',
+    collection: source.collection,
+    collectionName: source.collectionName,
+    code: product.sku || product.id,
+    name: product.name,
+    description: `${product.price == null ? '' : `₱${Number(product.price).toLocaleString('en-PH')} · `}${Number(product.stock) > 0 ? `In stock: ${product.stock}` : 'Out of stock'}`,
+    series: product.series || product.japaneseSeries || '',
+    image: new URL(product.image, hikarmoryCatalogBase).href,
+    imageAlt: product.name,
+    searchName: product.japaneseName || ''
+  }));
+})).then(collections => {
+  catalogProducts = collections.flat();
   renderProducts();
   categories.filter(category => category !== 'hobby').forEach(category => renderEmpty(document.querySelector(`[data-product-grid="${category}"]`)));
 }).catch(() => {
